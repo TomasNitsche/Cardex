@@ -1,0 +1,12 @@
+<RadzenAlert AlertStyle="@Style" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+    @if (Errors is { Count: > 0 })
+    {
+        <ul class="error-list">
+            @foreach (var error in Errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    }
+    @ChildContent
+</RadzenAlert>

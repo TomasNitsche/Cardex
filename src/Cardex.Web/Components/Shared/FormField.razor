@@ -1,0 +1,11 @@
+<RadzenStack Gap="6px" class="@("form-field " + Class)">
+    @if (Label is not null)
+    {
+        <RadzenLabel Text="@Label" class="@(Required ? "required" : null)" />
+    }
+    @ChildContent
+    @if (Hint is not null)
+    {
+        <RadzenText TagName="TagName.Span" Text="@Hint" class="@(HintIsError ? "form-hint form-hint-error" : "form-hint")" />
+    }
+</RadzenStack>

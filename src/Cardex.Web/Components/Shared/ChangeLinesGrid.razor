@@ -1,0 +1,11 @@
+<RadzenDataGrid GridLines="DataGridGridLines.Horizontal" TItem="ChangeLineDto" Data="Lines" class="diff-grid">
+    <Columns>
+        <RadzenDataGridColumn TItem="ChangeLineDto" Property="Field" Title="Field" Sortable="false" />
+        <RadzenDataGridColumn TItem="ChangeLineDto" Property="Original" Title="Original" Sortable="false">
+            <Template Context="line"><span class="diff-old">@line.Original</span></Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="ChangeLineDto" Property="Requested" Title="Requested" Sortable="false">
+            <Template Context="line"><span class="diff-new">@line.Requested</span></Template>
+        </RadzenDataGridColumn>
+    </Columns>
+</RadzenDataGrid>

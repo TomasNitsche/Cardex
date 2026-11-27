@@ -1,0 +1,15 @@
+<RadzenStack AlignItems="AlignItems.Center" Gap="0" class="@("empty-state" + (Hero ? " empty-state-hero" : ""))">
+    @if (Icon is not null)
+    {
+        <RadzenText TagName="TagName.Div" Text="@Icon" class="empty-state-icon" />
+    }
+    @if (Title is not null)
+    {
+        <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3" Text="@Title" />
+    }
+    @if (Text is not null)
+    {
+        <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" Text="@Text" />
+    }
+    @ChildContent
+</RadzenStack>

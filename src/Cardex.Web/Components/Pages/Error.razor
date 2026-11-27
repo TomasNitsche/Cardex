@@ -1,0 +1,23 @@
+﻿@page "/Error"
+@attribute [AllowAnonymous]
+
+<PageTitle>Error</PageTitle>
+
+<RadzenText TextStyle="TextStyle.H4" TagName="TagName.H1" Text="Error." class="text-danger" />
+<RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2" Text="An error occurred while processing your request." class="text-danger" />
+
+@if (ShowRequestId)
+{
+    <RadzenText TagName="TagName.P"><strong>Request ID:</strong> <code>@RequestId</code></RadzenText>
+}
+
+<RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3" Text="Development Mode" />
+<RadzenText TagName="TagName.P">
+    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
+</RadzenText>
+<RadzenText TagName="TagName.P">
+    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
+    It can result in displaying sensitive information from exceptions to end users.
+    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
+    and restarting the app.
+</RadzenText>

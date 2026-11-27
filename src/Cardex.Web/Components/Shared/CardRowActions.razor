@@ -1,0 +1,10 @@
+<RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.End" Gap="8px" class="row-action-buttons" @onclick:stopPropagation="true">
+    @if (Row.CanChange)
+    {
+        <RadzenButton Text="Change / block" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Click="() => Go(ChangeMode)" />
+    }
+    @if (Row.CanReissue)
+    {
+        <RadzenButton Text="New card after block" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Primary" Click="() => Go(ReissueMode)" />
+    }
+</RadzenStack>

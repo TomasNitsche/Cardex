@@ -1,0 +1,259 @@
+/* ============================================================
+   Radzen theme for CARDEX — maps the blue-bronze design system
+   (tokens in cardex.css) onto Radzen's CSS variables.
+   Loaded AFTER Radzen's default.css and cardex.css.
+   ============================================================ */
+
+:root {
+    --rz-primary: #7C3AED;
+    --rz-primary-light: #8B5CF6;
+    --rz-primary-lighter: rgba(124, 58, 237, 0.12);
+    --rz-primary-dark: #6D28D9;
+    --rz-primary-darker: #5B21B6;
+    --rz-secondary: #1E1B2E;
+    --rz-secondary-light: #2E2A47;
+    --rz-secondary-lighter: rgba(30, 27, 46, 0.06);
+    --rz-secondary-dark: #14111F;
+    --rz-secondary-darker: #0E0B17;
+    --rz-success: #059669;
+    --rz-warning: #D97706;
+    --rz-danger: #DC2626;
+    --rz-info: #0284C7;
+
+    --rz-body-background-color: var(--surface);
+    --rz-text-font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --rz-text-color: var(--text);
+    --rz-text-secondary-color: var(--text-secondary);
+    --rz-border-radius: 8px;
+    --rz-input-height: 40px;
+    /* Radzen 13 sizes inputs per size class (.rz-input-md sets --rz-input-height from this) */
+    --rz-input-size-md: 40px;
+    --rz-input-border-radius: 8px;
+    --rz-button-border-radius: var(--radius);
+    --rz-card-padding: 0;
+    --rz-card-shadow: var(--shadow-sm);
+    --rz-card-border-radius: var(--radius-lg);
+
+    --rz-grid-header-background-color: var(--surface);
+    --rz-grid-header-color: var(--text-muted);
+    --rz-grid-header-font-weight: 700;
+    --rz-grid-cell-padding: 14px 16px;
+    --rz-grid-hover-background-color: rgba(30, 27, 46, 0.03);
+}
+
+/* Form fields: Radzen controls fill the existing .form-field cells */
+.form-field .rz-textbox,
+.form-field .rz-dropdown,
+.form-field .rz-numeric,
+.form-field .rz-datepicker,
+.toolbar-select.rz-dropdown {
+    width: 100%;
+}
+
+.form-field .rz-dropdown, .form-field .rz-textbox, .form-field .rz-numeric, .form-field .rz-datepicker {
+    background: var(--surface-elevated);
+}
+
+.toolbar-select.rz-dropdown { min-width: 180px; width: auto; }
+
+.search-box { padding: 0; border: none; background: none; }
+.search-box .rz-textbox { width: 100%; min-width: 280px; }
+
+/* Check rows: Radzen checkbox + its label */
+.check { gap: 10px; cursor: pointer; }
+.check .rz-chkbox { flex-shrink: 0; }
+
+/* Buttons rendered by RadzenButton keep the compact sizing of the old .btn */
+.rz-button { font-weight: 600; white-space: nowrap; }
+.rz-button.rz-button-sm { font-size: 12px; }
+.rz-button.rz-button-lg { font-size: 15px; }
+a.rz-button { text-decoration: none; }
+
+/* Cards: RadzenCard carries the old .card look; the padding sits in .card-header / content */
+.rz-card.card { background: var(--surface-elevated); border: 1px solid var(--border); overflow: visible; }
+
+/* Alerts: keep spacing, drop the icon column's extra padding */
+.rz-alert { margin-bottom: 16px; }
+.rz-alert .error-list { margin: 0; padding-left: 18px; }
+
+/* Data grid: replaces the old <table>; row status colours come from RowRender classes */
+.rz-data-grid { border: none; border-radius: 0; box-shadow: none; background: transparent; }
+.rz-data-grid .rz-grid-table { width: 100%; }
+.rz-data-grid thead th, .rz-data-grid .rz-grid-table thead th {
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 11px;
+    padding: 10px 16px;
+    white-space: nowrap;
+}
+.rz-data-grid .rz-column-title { font-size: 11px; color: var(--text-muted); }
+.rz-data-grid tbody tr { cursor: default; }
+.rz-data-grid tbody tr.row-clickable { cursor: pointer; }
+.rz-data-grid tbody td { font-size: 13px; padding: 14px 16px; vertical-align: middle; }
+.rz-data-grid tr.row-toprocess > td { background: rgba(217, 119, 6, 0.17) !important; font-weight: 500; }
+.rz-data-grid tr.row-toprocess > td:first-child { box-shadow: inset 5px 0 0 var(--accent); }
+.rz-data-grid tr.row-open > td { background: var(--warning-bg) !important; }
+.rz-data-grid tr.row-issued > td { background: var(--success-bg) !important; }
+.rz-data-grid tr.row-blocked > td { background: var(--danger-bg) !important; }
+.rz-data-grid tr.row-closed > td { background: var(--surface) !important; color: var(--text-muted); }
+.rz-data-grid tr.row-clickable:hover > td { filter: brightness(0.97); }
+.rz-data-grid .rz-datatable-empty, .rz-data-grid .rz-datatable-nodata { padding: 0; }
+.rz-pager { border-top: 1px solid var(--border-light); }
+
+/* Static diff grid in the change-request cards */
+.diff-grid { margin: 12px 24px 0; }
+.diff-grid.rz-data-grid tbody td { padding: 8px 10px; }
+
+/* Status / role badges rendered by RadzenBadge */
+.rz-badge.status-rb { font-size: 12px; font-weight: 600; padding: 4px 10px; gap: 6px; display: inline-flex; align-items: center; }
+
+/* DEV user switcher in the top bar */
+.dev-switch .rz-dropdown { --rz-input-size-md: 30px; min-width: 240px; width: auto; height: 30px; font-size: 12px; border: 0; background: rgba(255, 255, 255, 0.95); }
+
+/* Status badges: keep the readable tinted look of the former .status-badge */
+.rz-badge.status-rb { text-transform: none; letter-spacing: 0; line-height: 1.4; }
+.rz-badge.status-rb.rz-badge-warning { background: var(--warning-bg); color: #B45309; }
+.rz-badge.status-rb.rz-badge-success { background: var(--success-bg); color: #047857; }
+.rz-badge.status-rb.rz-badge-info { background: var(--info-bg); color: #0369A1; }
+.rz-badge.status-rb.rz-badge-danger { background: var(--danger-bg); color: #B91C1C; }
+.rz-badge.status-rb.rz-badge-secondary { background: rgba(30, 27, 46, 0.08); color: var(--primary); }
+.rz-badge.status-rb.rz-badge-primary { background: var(--accent-soft); color: #6D28D9; }
+
+.tile-next { margin: 14px 0; }
+
+/* Grid columns size to their content (the former <table> did) and scroll horizontally on narrow screens */
+.rz-data-grid { overflow-x: auto; }
+.rz-data-grid .rz-grid-table { table-layout: auto !important; min-width: 920px; }
+.rz-data-grid .rz-cell-data { white-space: normal; text-overflow: clip; overflow: visible; }
+.rz-data-grid tbody td { overflow: visible; }
+.rz-data-grid thead th { overflow: visible; }
+
+:root {
+    --rz-grid-cell-border: 1px solid var(--border-light);
+    --rz-grid-bottom-cell-border: 1px solid var(--border-light);
+    --rz-grid-header-cell-border: 1px solid var(--border);
+}
+
+/* ---- Radzen layout components replacing plain div/p/h/button markup (classes of the design system stay) ---- */
+
+/* Radzen text styles: keep the CARDEX sizes (the classes below win over rz-text-* by order) */
+:root {
+    --rz-text-title-color: var(--text);
+    --rz-text-h4-letter-spacing: 0;
+    --rz-text-h6-letter-spacing: 0;
+    --rz-text-body1-font-size: 14px;
+    --rz-text-body1-letter-spacing: 0;
+    --rz-text-body2-font-size: 14px;
+    --rz-text-body2-line-height: 1.5;
+    --rz-text-body2-letter-spacing: 0;
+    --rz-text-body2-margin-block-end: 0;
+    --rz-text-caption-letter-spacing: 0;
+    --rz-text-caption-margin-block-end: 0;
+}
+.rz-text-h4[class*=rz-text], h1.rz-text-h4 { margin: 0 0 4px; font-size: 24px; font-weight: 700; color: var(--primary); letter-spacing: 0; line-height: 1.3; }
+.page-header-left h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.rz-text-h6 { line-height: 1.3; }
+.card-title.rz-text-h6 { margin: 0; font-size: 16px; font-weight: 700; color: var(--primary); }
+.card-subtitle.rz-text-caption { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+.breadcrumb .rz-link, .breadcrumb a { color: var(--text-muted); text-decoration: underline; }
+.empty-state h3.rz-text-h6 { margin: 0 0 8px; color: var(--text-secondary); font-size: 16px; }
+.empty-state p[class*=rz-text] { margin: 0; font-size: 13px; color: var(--text-muted); }
+.empty-state-hero .rz-button { margin-top: 16px; }
+.form-subtitle[class*=rz-text] { margin: 24px 24px 12px; font-size: 14px; color: var(--primary); }
+
+/* Direct children of a form card keep the 24 px side margins of the old markup */
+.form-card > .card-body, .form-card > .doc-list, .form-card > .attachment-help,
+.form-card > .upload-zone, .form-card > .doc-item, .form-card > .info-list, .form-card > .form-field,
+.form-card > .rz-row.card-body { margin-left: 24px; margin-right: 24px; }
+.form-card > .rz-row.card-body { width: auto; }
+.form-card > .form-actions { margin: 20px 24px 0; }
+.form-card > .card-header + .card-body, .form-card > .card-header + .doc-list { margin-top: 16px; }
+.card > .card-header + .rz-data-grid, .card > .card-header + .empty-state { margin-top: 0; }
+.attachment-help [class*=rz-text] { margin: 0; font-size: 13px; color: var(--text-secondary); }
+.form-actions.rz-stack { margin-top: 8px; margin-bottom: 40px; }
+.form-card .form-actions.rz-stack { margin-bottom: 0; }
+
+/* Form cells: Radzen label looks like the old <label>, required star, hints */
+.form-field .rz-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.4px; }
+.form-field .rz-label.required::after { content: " *"; color: var(--danger); }
+.form-field .form-hint[class*=rz-text] { font-size: 12px; color: var(--text-muted); }
+.form-field .form-hint-error[class*=rz-text] { color: var(--danger); font-weight: 600; }
+.rz-label.check { font-size: 14px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text); padding: 6px 0; cursor: pointer; }
+
+/* Read-only detail rows (replace the dl.kv grid) */
+.info-list { font-size: 14px; }
+.info-row .info-label { color: var(--text-secondary); margin: 0; }
+.info-row .info-value { font-weight: 500; margin: 0; }
+.info-value .rz-badge { margin: 0 6px 6px 0; }
+
+/* Document / history lines */
+.doc-item .doc-item-name[class*=rz-text] { margin: 0; font-weight: 600; font-size: 13px; color: var(--text); }
+.doc-item .doc-item-meta[class*=rz-text] { margin: 2px 0 0; font-size: 11px; color: var(--text-muted); }
+.history [class*=rz-text] { margin: 0; font-size: 13px; }
+.upload-zone [class*=rz-text] { margin: 0; }
+.upload-zone .rz-text-body2 { margin: 0 0 4px; }
+.upload-zone .upload-zone-icon[class*=rz-text] { margin: 0 auto 12px; font-size: 22px; line-height: 1; }
+
+/* Requester tiles */
+.tile-grid.rz-row { margin-bottom: 0; }
+.tile.rz-card { padding: 28px; height: 100%; }
+.tile .tile-title[class*=rz-text] { margin: 0; font-size: 20px; font-weight: 700; color: var(--primary); }
+.tile .tile-number[class*=rz-text] { margin: 22px 0; font-size: 22px; letter-spacing: 3px; }
+.tile .tile-next[class*=rz-text] { margin: 0 0 14px; font-size: 13px; color: var(--text-secondary); line-height: 1.4; }
+.tile .tile-action[class*=rz-text] { margin-top: 22px; font-weight: 600; color: var(--accent); }
+.tile .tile-meta .rz-col, .tile .tile-meta [class^=rz-col] { font-size: 14px; }
+.tile .tile-label[class*=rz-text] { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); }
+.tile .tile-subtitle[class*=rz-text] { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px; }
+.tile .row-action-buttons { margin-top: 14px; justify-content: flex-start; }
+
+/* Lane chips are RadzenButtons now */
+.rz-button.lane-chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface-elevated); color: var(--text); font-size: 13px; font-weight: 600; box-shadow: none; height: auto; }
+.rz-button.lane-chip:hover { border-color: var(--primary); background: var(--surface-elevated); }
+.rz-button.lane-chip-toprocess { border-color: var(--accent); }
+.rz-button.lane-chip.active, .rz-button.lane-chip.active:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
+.legend.rz-stack { margin: 0 0 12px; }
+.lane-chips.rz-stack { margin: 0 0 14px; }
+
+/* Top bar and sidebar */
+.topbar .rz-button.menu-toggle, .topbar .rz-button.menu-toggle.rz-variant-text { width: 36px; height: 36px; padding: 0; color: #fff; background: var(--accent); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.topbar .rz-button.menu-toggle svg { color: #fff; stroke: #fff; }
+.topbar .rz-button.menu-toggle:hover:not(.rz-state-disabled), .topbar .rz-button.menu-toggle.rz-variant-text:hover:not(.rz-state-disabled) { background: var(--accent-light); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.45); }
+.user-avatar[class*=rz-text] { margin: 0; }
+.user-name[class*=rz-text], .user-role[class*=rz-text] { margin: 0; letter-spacing: 0; }
+.sidebar-section-label[class*=rz-text] { margin: 0; padding: 20px 20px 8px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); }
+.rz-badge.nav-badge { margin-left: auto; background: var(--accent); color: #fff; font-size: 11px; min-width: 22px; padding: 1px 7px; }
+.app-layout.rz-stack { align-items: stretch; }
+.table-toolbar.rz-stack { padding: 12px 22px; }
+
+/* Outlined neutral buttons (Save, Export, lane chips, ...) keep the dark outline; Radzen 13 defaults it to a pale grey */
+.rz-button.rz-variant-outlined.rz-base.rz-shade-default { box-shadow: inset 0 0 0 var(--rz-border-width) var(--rz-text-color); }
+
+/* Higher specificity so the Radzen outlined variant does not override the chip look */
+.rz-button.rz-variant-outlined.lane-chip { background: var(--surface-elevated); border-color: var(--border); color: var(--text); min-height: 0; height: auto; padding: 5px 14px; }
+.rz-button.rz-variant-outlined.lane-chip-toprocess { border-color: var(--accent); }
+.rz-button.rz-variant-outlined.lane-chip:hover { border-color: var(--primary); }
+.rz-button.rz-variant-outlined.lane-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* ---- Colour fixes ---- */
+
+/* RadzenText sets its own text colour; the top bar and breadcrumb must inherit theirs */
+.topbar [class*=rz-text] { color: #fff !important; }
+.breadcrumb [class*=rz-text] { color: inherit; font-size: inherit; line-height: inherit; margin: 0; letter-spacing: 0; }
+.breadcrumb [class*=rz-text]:last-child { color: var(--text-secondary); font-weight: 500; }
+.breadcrumb .rz-link { color: var(--text-muted); font-size: inherit; }
+
+/* Primary buttons are exactly the bronze accent (#7C3AED), no Radzen shadow/gradient; Radzen's orange defaults are neutralised */
+:root {
+    --rz-on-primary: #ffffff;
+    --rz-on-primary-light: #ffffff;
+    --rz-on-primary-dark: #ffffff;
+    --rz-on-primary-darker: #ffffff;
+    --rz-on-primary-lighter: #6D28D9;
+    --rz-button-shadow: none;
+    --rz-button-hover-shadow: none;
+    --rz-button-active-shadow: none;
+    --rz-button-background-size: auto;
+}
+.rz-button.rz-primary:not(.rz-variant-outlined):not(.rz-variant-text),
+.rz-button.rz-primary.rz-shade-default:not(.rz-variant-outlined):not(.rz-variant-text) { background: var(--accent); background-image: none; color: #fff; box-shadow: none; }
+.rz-button.rz-primary:not(.rz-variant-outlined):not(.rz-variant-text):hover:not(.rz-state-disabled) { background: var(--accent-light); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.35); }

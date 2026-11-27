@@ -1,0 +1,283 @@
+@page "/requests/new"
+@page "/requests/{Id:guid}/edit"
+@page "/requests/from/{TargetId:guid}/{Mode}"
+
+<PageTitle>@Heading · Cardex</PageTitle>
+
+<PageHeader Crumbs="Crumbs" Title="@Heading" />
+
+@if (_loading)
+{
+    <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" Text="Loading…" class="text-muted" />
+}
+else if (_loadError is not null)
+{
+    <Notice Style="AlertStyle.Danger">@_loadError</Notice>
+}
+else
+{
+    @if (!IsNew && _detail is not null)
+    {
+        <ProgressTrack Steps="_detail.Progress" NextText="@_detail.NextText" />
+
+        @if (_detail.Status == RequestStatus.ReturnedForCompletion)
+        {
+            <Notice><strong>Returned for completion:</strong> @_detail.DecisionNote</Notice>
+        }
+        else if (_detail.Status is not (RequestStatus.New))
+        {
+            <Notice>
+                The request is already in process (<strong>@RequestWorkflow.Label(_detail.Status)</strong>).
+                Saving your changes sends it through the approval again.
+            </Notice>
+        }
+    }
+
+    @if (UploadFailed && _errors.Count == 0)
+    {
+        <Notice>Your request was saved, but an attachment could not be uploaded. Add the file again below and save.</Notice>
+    }
+
+    @if (_errors.Count > 0)
+    {
+        <Notice Style="AlertStyle.Danger" Errors="_errors" />
+    }
+
+    @if (IsChange)
+    {
+        <RadzenCard class="card form-card change-card">
+            <CardHeader Title="@($"What do you want to do with card #{_targetNumber}?")"
+                        Subtitle="Change any value below, and/or choose an action. The current values of the card are the starting point." />
+            <RadzenRow Gap="16px" RowGap="16px" class="card-body">
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField>
+                        <CheckField @bind-Value="_m.BlockCard" Text="Block the card" />
+                        @if (_m.BlockCard)
+                        {
+                            <CheckField @bind-Value="_m.IssueNewAfterBlock" Text="Prepare a request for a new card after the block" />
+                        }
+                    </FormField>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField>
+                        <CheckField @bind-Value="_m.ResetBankingPassword" Text="Reset the internet banking password" />
+                    </FormField>
+                </RadzenColumn>
+            </RadzenRow>
+        </RadzenCard>
+
+        @if (ChangeLines.Count > 0)
+        {
+            <RadzenCard class="card form-card">
+                <CardHeader Title="Your changes" Subtitle="Original values come from the card register." />
+                <ChangeLinesGrid Lines="ChangeLines" />
+            </RadzenCard>
+        }
+    }
+    else if (IsReissue)
+    {
+        <Notice>
+            New card after the block of card #@_targetNumber. The data of the blocked card are filled in — check them and submit.
+            Within 10 days after the block you do not need to attach new documents.
+        </Notice>
+    }
+
+    <RadzenCard class="card form-card">
+        <CardHeader Title="A) Company" />
+        <RadzenRow Gap="16px" RowGap="16px" class="card-body">
+            <RadzenColumn Size="12" SizeMD="6">
+                <FormField Label="Company" Required="true">
+                    <RadzenDropDown TValue="string" Value="@_m.CompanyCode" ValueChanged="OnCompanyChanged" Data="_companies" TextProperty="Name" ValueProperty="Code"
+                                    Placeholder="— select —" Disabled="@IsChange" />
+                </FormField>
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6">
+                <FormField Label="Main account" Required="true" Hint="Only card accounts of the selected company are offered.">
+                    <RadzenDropDown TValue="string" Value="@_m.MainAccount.AccountNumber" ValueChanged="@(v => SetAccount(_m.MainAccount, v))" Data="AccountOptions" TextProperty="Text" ValueProperty="Value"
+                                    Placeholder="— select —" Disabled="@(_accounts.Count == 0)" />
+                </FormField>
+            </RadzenColumn>
+            @for (var i = 0; i < _m.AssignedAccounts.Count; i++)
+            {
+                var account = _m.AssignedAccounts[i];
+                var index = i;
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField Label="@($"Assigned account {index + 1}")">
+                        <RadzenDropDown TValue="string" Value="@account.AccountNumber" ValueChanged="@(v => SetAccount(account, v))" Data="AccountOptions" TextProperty="Text" ValueProperty="Value"
+                                        Placeholder="— select —" />
+                    </FormField>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="6">
+                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" AlignItems="AlignItems.End" Style="height: 100%">
+                        <RadzenButton Text="Remove" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="() => _m.AssignedAccounts.RemoveAt(index)" />
+                    </RadzenStack>
+                </RadzenColumn>
+            }
+            @if (_m.AssignedAccounts.Count < MaxAssignedAccounts)
+            {
+                <RadzenColumn Size="12">
+                    <RadzenButton Text="+ Add assigned account" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Disabled="@(_accounts.Count == 0)" Click="() => _m.AssignedAccounts.Add(new AccountDto())" />
+                </RadzenColumn>
+            }
+        </RadzenRow>
+    </RadzenCard>
+
+    <RadzenCard class="card form-card">
+        <CardHeader Title="B) Card holder" />
+        <RadzenRow Gap="16px" RowGap="16px" class="card-body">
+            @if (_isAssistant && IsFreshNewCard)
+            {
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField Label="The card is for" Hint="As an assistant you can request cards for other people of the allowed companies.">
+                        <RadzenDropDown TValue="string" Value="@HolderChoice" ValueChanged="OnHolderChoiceChanged" Data="_holderChoices" TextProperty="Text" ValueProperty="Value" />
+                    </FormField>
+                </RadzenColumn>
+            }
+            <RadzenColumn Size="12" SizeMD="6"><FormField Label="First name" Required="true"><RadzenTextBox @bind-Value="_m.FirstName" /></FormField></RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6"><FormField Label="Last name" Required="true"><RadzenTextBox @bind-Value="_m.LastName" /></FormField></RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6"><FormField Label="E-mail" Required="true"><RadzenTextBox @bind-Value="_m.Email" inputmode="email" /></FormField></RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6"><FormField Label="Mobile" Required="true"><RadzenTextBox @bind-Value="_m.Mobile" Placeholder="+420 …" /></FormField></RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6"><FormField Label="Job position" Required="true"><RadzenTextBox @bind-Value="_m.JobPosition" /></FormField></RadzenColumn>
+        </RadzenRow>
+        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Text="Approver" class="form-subtitle" />
+        <RadzenRow Gap="16px" RowGap="16px" class="card-body">
+            <RadzenColumn Size="12">
+                <FormField>
+                    <CheckField @bind-Value="_m.NoApproverNeeded" Text="No approver is needed — the card holder has nobody above them (e.g. a member of the board)" />
+                </FormField>
+            </RadzenColumn>
+            @if (!_m.NoApproverNeeded)
+            {
+                <RadzenColumn Size="12" SizeMD="4"><FormField Label="Name" Required="true"><RadzenTextBox @bind-Value="_m.SupervisorName" /></FormField></RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="4"><FormField Label="E-mail" Required="true"><RadzenTextBox @bind-Value="_m.SupervisorEmail" inputmode="email" /></FormField></RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="4"><FormField Label="Phone" Required="true"><RadzenTextBox @bind-Value="_m.SupervisorPhone" /></FormField></RadzenColumn>
+            }
+        </RadzenRow>
+        @if (_m.NoApproverNeeded)
+        {
+            <RadzenText TagName="TagName.Span" Text="The request skips the approver. You answer for this declaration — Card Office checks it when processing the request." class="form-hint card-body" />
+        }
+        else
+        {
+            <RadzenText TagName="TagName.Span" class="form-hint card-body"
+                Text="@(_approverFromDirectory ? "Your supervisor was filled in from the company directory. If somebody else approves your card, change it — you answer for the choice." : "Name the person who approves the card (usually the holder's supervisor). You answer for the choice.")" />
+        }
+    </RadzenCard>
+
+    <RadzenCard class="card form-card">
+        <CardHeader Title="C) Payment card" />
+        <RadzenRow Gap="16px" RowGap="16px" class="card-body">
+            <RadzenColumn Size="12" SizeMD="6">
+                <FormField Label="Card type" Required="true"
+                           Hint="@(CurrentCardType is null ? null : $"Maximum total weekly limit: {CurrentCardType.MaxTotalLimit:N0}")">
+                    <RadzenDropDown TValue="string" Value="@_m.CardTypeCode" ValueChanged="OnCardTypeChanged" Data="_cardTypes" TextProperty="Name" ValueProperty="Code" Disabled="@IsChange" />
+                </FormField>
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6" />
+            <RadzenColumn Size="12" SizeMD="6">
+                <FormField Label="Weekly limit — cash" Required="true">
+                    <RadzenNumeric TValue="decimal" Format="0" @bind-Value="_m.WeeklyLimitCash" Min="0" Step="1000" />
+                </FormField>
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6">
+                <FormField Label="Weekly limit — non-cash" Required="true">
+                    <RadzenNumeric TValue="decimal" Format="0" @bind-Value="_m.WeeklyLimitNonCash" Min="0" Step="1000" />
+                </FormField>
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6">
+                <FormField Label="Weekly limit — total" Required="true" Hint="@LimitWarning" HintIsError="true">
+                    <RadzenNumeric TValue="decimal" Format="0" @bind-Value="_m.WeeklyLimitTotal" Min="0" Step="1000" />
+                </FormField>
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6" />
+            @if (IsChange && LimitsDiffer)
+            {
+                <RadzenColumn Size="12">
+                    <FormField Label="The limit change is" Required="true">
+                        <RadzenDropDown TValue="string" Value="@(_m.LimitChange?.ToString())" ValueChanged="OnLimitKindChanged" Data="_limitKinds" TextProperty="Text" ValueProperty="Value" Placeholder="— select —" />
+                    </FormField>
+                </RadzenColumn>
+                @if (_m.LimitChange == LimitChangeKind.Temporary)
+                {
+                    <RadzenColumn Size="12" SizeMD="6">
+                        <FormField Label="Valid from" Required="true"><RadzenDatePicker TValue="DateOnly?" @bind-Value="_m.TemporaryFrom" DateFormat="d MMM yyyy" /></FormField>
+                    </RadzenColumn>
+                    <RadzenColumn Size="12" SizeMD="6">
+                        <FormField Label="Valid to" Required="true"><RadzenDatePicker TValue="DateOnly?" @bind-Value="_m.TemporaryTo" DateFormat="d MMM yyyy" /></FormField>
+                    </RadzenColumn>
+                }
+            }
+            <RadzenColumn Size="12" SizeMD="6">
+                <FormField Label="E-commerce">
+                    <CheckField @bind-Value="_m.ECommerce" Text="Enable e-commerce payments" />
+                </FormField>
+            </RadzenColumn>
+            @if (_m.ECommerce)
+            {
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField Label="E-commerce approver" Required="true" Hint="E-commerce needs an extra approval after the approver.">
+                        <RadzenTextBox @bind-Value="_m.HeadApproverEmail" Disabled="@_lockHeadApprover" inputmode="email" />
+                    </FormField>
+                </RadzenColumn>
+            }
+        </RadzenRow>
+    </RadzenCard>
+
+    <RadzenCard class="card form-card">
+        <CardHeader Title="D) Attachments" />
+        <RadzenStack Gap="4px" class="attachment-help">
+            @if (IsChange)
+            {
+                <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P">Attach supporting documents if they are needed for the change (optional).</RadzenText>
+            }
+            else if (IsReissue)
+            {
+                <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P">Within 10 days after the block no new documents are required. Attach new ones only if your ID or address changed.</RadzenText>
+            }
+            else
+            {
+                <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P"><strong>Czech citizen</strong> (or a country whose ID shows the residence address): colour scan of the ID card, <strong>both sides</strong>.</RadzenText>
+                <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P"><strong>Foreign citizen:</strong> scan of the passport + a document showing the card holder's name and residence address.</RadzenText>
+            }
+        </RadzenStack>
+
+        @if (_detail is not null && _detail.Documents.Count > 0)
+        {
+            <RadzenStack Gap="8px" class="doc-list">
+                @foreach (var d in _detail.Documents)
+                {
+                    <DocumentItem Name="@d.FileName" Meta="@($"{FormatSize(d.SizeBytes)} · {d.UploadedByName}")">
+                        <RadzenButton Text="Delete" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="() => DeleteDocument(d)" />
+                    </DocumentItem>
+                }
+            </RadzenStack>
+        }
+
+        @* Radzen has no component that hands a Blazor Server circuit an IBrowserFile, so the built-in InputFile stays. *@
+        <label class="upload-zone">
+            <InputFile OnChange="OnFilesSelected" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff" />
+            <RadzenText TagName="TagName.Div" Text="📎" class="upload-zone-icon" />
+            <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" Text="Click to attach files" />
+            <RadzenText TagName="TagName.Span" Text="PDF, JPG, PNG or TIFF, up to 20 MB each" />
+        </label>
+        @foreach (var f in _pendingFiles)
+        {
+            <DocumentItem Name="@f.Name" Meta="@($"{FormatSize(f.Size)} · will be uploaded on save")">
+                <RadzenButton Text="Remove" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="() => _pendingFiles.Remove(f)" />
+            </DocumentItem>
+        }
+    </RadzenCard>
+
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="10px" class="form-actions">
+        <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Path="/" />
+        @if (CanSaveAsDraft)
+        {
+            <RadzenButton Text="Save" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Disabled="_busy" Click="() => SaveAsync(false)" />
+            <RadzenButton Text="@(_busy ? "Saving…" : "Submit for approval")" ButtonStyle="ButtonStyle.Primary" Disabled="_busy" Click="() => SaveAsync(true)" />
+        }
+        else
+        {
+            <RadzenButton Text="@(_busy ? "Saving…" : "Save changes")" ButtonStyle="ButtonStyle.Primary" Disabled="_busy" Click="() => SaveAsync(true)" />
+        }
+    </RadzenStack>
+}

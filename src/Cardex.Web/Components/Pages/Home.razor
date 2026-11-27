@@ -1,0 +1,146 @@
+@page "/"
+
+<PageTitle>Cardex</PageTitle>
+
+@if (_loading)
+{
+    <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" Text="Loading…" class="text-muted" />
+}
+else if (_error is not null)
+{
+    <Notice Style="AlertStyle.Danger">@_error</Notice>
+}
+else if (_isProcessor)
+{
+    <PageHeader Crumbs="_processorCrumbs" Title="All cards & requests">
+        <Actions>
+            <RadzenButton Text="@($"Export ({Filtered.Count})")" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Disabled="@(Filtered.Count == 0)" Click="ExportExcel" />
+            <RadzenButton Text="+ New request" ButtonStyle="ButtonStyle.Primary" Click="NewRequest" />
+        </Actions>
+    </PageHeader>
+
+    <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" Gap="20px" class="legend">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="6px" class="legend-item"><span class="legend-swatch legend-toprocess"></span>To process — your turn</RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="6px" class="legend-item"><span class="legend-swatch legend-open"></span>In approval</RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="6px" class="legend-item"><span class="legend-swatch legend-issued"></span>Issued card</RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="6px" class="legend-item"><span class="legend-swatch legend-blocked"></span>Blocked</RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="6px" class="legend-item"><span class="legend-swatch legend-closed"></span>Closed</RadzenStack>
+    </RadzenStack>
+
+    <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" Gap="10px" class="lane-chips">
+        <LaneChip Text="To process" Class="lane-chip-toprocess" Count="Count(RequestLane.ToProcess)" Active="@(_lane == RequestLane.ToProcess)" Click="() => ToggleLane(RequestLane.ToProcess)" />
+        <LaneChip Text="In approval" Class="lane-chip-open" Count="Count(RequestLane.InApproval)" Active="@(_lane == RequestLane.InApproval)" Click="() => ToggleLane(RequestLane.InApproval)" />
+        <LaneChip Text="Issued" Class="lane-chip-issued" Count="Count(RequestLane.Issued)" Active="@(_lane == RequestLane.Issued)" Click="() => ToggleLane(RequestLane.Issued)" />
+        <LaneChip Text="Blocked" Class="lane-chip-blocked" Count="Count(RequestLane.Blocked)" Active="@(_lane == RequestLane.Blocked)" Click="() => ToggleLane(RequestLane.Blocked)" />
+        @if (_lane is not null)
+        {
+            <RadzenButton Text="Show all" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Click="() => _lane = null" />
+        }
+    </RadzenStack>
+
+    <RadzenCard class="card">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Wrap="FlexWrap.Wrap" Gap="12px" class="table-toolbar">
+            <RadzenStack class="search-box">
+                <RadzenTextBox Value="@_search" Placeholder="Search holder, company, number, card…" @oninput="@(e => _search = e.Value?.ToString() ?? "")" />
+            </RadzenStack>
+            <RadzenDropDown TValue="string" class="toolbar-select" @bind-Value="_statusFilter" Data="_statusOptions" TextProperty="Text" ValueProperty="Value" AllowClear="true" Placeholder="All statuses" />
+            <RadzenDropDown TValue="string" class="toolbar-select" @bind-Value="_typeFilter" Data="_typeOptions" TextProperty="Text" ValueProperty="Value" AllowClear="true" Placeholder="All types" />
+        </RadzenStack>
+        <RadzenDataGrid GridLines="DataGridGridLines.Horizontal" TItem="CardRequestRow" Data="Filtered" AllowSorting="true" AllowPaging="true" PageSize="25"
+                        PagerHorizontalAlign="HorizontalAlign.Center" ShowPagingSummary="true"
+                        RowRender="RenderRow" RowClick="@(a => { if (a.Data is { } r) Open(r); })">
+            <EmptyTemplate><EmptyState Text="No requests match the filter." /></EmptyTemplate>
+            <Columns>
+                <RadzenDataGridColumn TItem="CardRequestRow" Property="Number" Title="#" />
+                <RadzenDataGridColumn TItem="CardRequestRow" Property="Status" Title="Status">
+                    <Template Context="r">
+                        <StatusBadge Status="r.Status" ForProcessor="true" />
+                        @if (r.IsBlocked)
+                        {
+                            <BadgePill Text="Blocked" Style="BadgeStyle.Danger" Class="blocked-badge" />
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="CardRequestRow" Property="TypeLabel" Title="Type" />
+                <RadzenDataGridColumn TItem="CardRequestRow" Property="HolderName" Title="Holder">
+                    <Template Context="r"><strong>@r.HolderName</strong></Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="CardRequestRow" Property="CompanyName" Title="Company" />
+                <RadzenDataGridColumn TItem="CardRequestRow" Property="CardTypeName" Title="Card type" />
+                <RadzenDataGridColumn TItem="CardRequestRow" Property="WeeklyLimitTotal" Title="Weekly limit">
+                    <Template Context="r">@r.WeeklyLimitTotal.ToString("N0")</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="CardRequestRow" Property="CardLast4" Title="Card">
+                    <Template Context="r">@(r.CardLast4 is null ? "—" : $"•••• {r.CardLast4}")</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="CardRequestRow" Property="UpdatedAt" Title="Updated">
+                    <Template Context="r">@r.UpdatedAt.ToLocalTime().ToString("d MMM yyyy")@if (r.Lane == RequestLane.ToProcess) { <span class="waiting">waiting @WaitingText(r)</span> }</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="CardRequestRow" Title="" Sortable="false" TextAlign="TextAlign.Right">
+                    <Template Context="r"><CardRowActions Row="r" /></Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </RadzenCard>
+}
+else
+{
+    <PageHeader Crumbs="_requesterCrumbs" Title="My cards & requests">
+        <Actions>
+            @* With no cards yet the page offers exactly one action (below) — no second, duplicate button. *@
+            @if (_rows.Count > 0)
+            {
+                <RadzenButton Text="+ New request" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Large" Click="NewRequest" />
+            }
+        </Actions>
+    </PageHeader>
+
+    @if (_rows.Count == 0)
+    {
+        <EmptyState Hero="true" Icon="💳" Title="You have no card yet"
+                    Text="Need a corporate payment card? Fill in a short request and it goes straight to your approver.">
+            <RadzenButton Text="Request a card" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Large" Click="NewRequest" class="rz-mt-4" />
+        </EmptyState>
+    }
+    else
+    {
+        <RadzenRow Gap="24px" RowGap="24px" class="tile-grid">
+            @foreach (var r in _rows)
+            {
+                <RadzenColumn Size="12" SizeLG="6" SizeXL="4">
+                    <RadzenCard class="@("tile " + TileClass(r))" @onclick="() => Open(r)">
+                        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="12px" class="tile-top">
+                            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.Div" class="tile-title">
+                                @r.CardTypeName
+                                @if (r.Type != RequestType.New)
+                                {
+                                    <RadzenText TagName="TagName.Span" Text="@r.TypeLabel" class="tile-subtitle" />
+                                }
+                            </RadzenText>
+                            <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" JustifyContent="JustifyContent.End" Gap="6px" class="tile-badges">
+                                @if (r.IsBlocked)
+                                {
+                                    <BadgePill Text="Blocked" Style="BadgeStyle.Danger" />
+                                }
+                                <StatusBadge Status="r.Status" />
+                            </RadzenStack>
+                        </RadzenStack>
+                        <RadzenText TagName="TagName.Div" Text="@(r.CardLast4 is null ? "•••• •••• •••• ••••" : $"•••• •••• •••• {r.CardLast4}")" class="tile-number" />
+                        <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" Text="@r.NextText" class="tile-next" />
+                        <RadzenRow Gap="20px" RowGap="12px" class="tile-meta">
+                            <RadzenColumn Size="6"><RadzenText TagName="TagName.Span" Text="Holder" class="tile-label" />@r.HolderName</RadzenColumn>
+                            <RadzenColumn Size="6"><RadzenText TagName="TagName.Span" Text="Company" class="tile-label" />@r.CompanyName</RadzenColumn>
+                            <RadzenColumn Size="6"><RadzenText TagName="TagName.Span" Text="Weekly limit" class="tile-label" />@r.WeeklyLimitTotal.ToString("N0")</RadzenColumn>
+                            <RadzenColumn Size="6"><RadzenText TagName="TagName.Span" Text="Request" class="tile-label" />#@r.Number · @r.TypeLabel</RadzenColumn>
+                        </RadzenRow>
+                        <RadzenText TagName="TagName.Div" Text="@(r.CanEdit ? "Open and edit ›" : "Show detail ›")" class="tile-action" />
+                        @if (r.CanChange || r.CanReissue)
+                        {
+                            <CardRowActions Row="r" />
+                        }
+                    </RadzenCard>
+                </RadzenColumn>
+            }
+        </RadzenRow>
+    }
+}

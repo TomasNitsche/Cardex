@@ -1,0 +1,254 @@
+@page "/requests/{Id:guid}"
+
+<PageTitle>Request @(_d?.Number.ToString() ?? "") · Cardex</PageTitle>
+
+@if (_loading)
+{
+    <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" Text="Loading…" class="text-muted" />
+}
+else if (_d is null)
+{
+    <EmptyState Title="Not found" Text="The request does not exist, or you do not have access to it.">
+        <RadzenButton Text="Back to overview" ButtonStyle="ButtonStyle.Primary" Path="/" class="rz-mt-4" />
+    </EmptyState>
+}
+else
+{
+    <PageHeader Crumbs="Crumbs" Title="@($"{_d.FirstName} {_d.LastName} ")">
+        <TitleContent>
+            <StatusBadge Status="_d.Status" />
+            @if (_d.IsBlocked)
+            {
+                <BadgePill Text="@($"Blocked{(_d.BlockedAt is { } b ? $" {b:d MMM yyyy}" : "")}")" Style="BadgeStyle.Danger" />
+            }
+        </TitleContent>
+        <Actions>
+            @if (_d.CanEdit)
+            {
+                <RadzenButton Text="Edit request" ButtonStyle="ButtonStyle.Primary" Path="@($"/requests/{_d.Id}/edit")" />
+            }
+        </Actions>
+    </PageHeader>
+
+    @if (_message is not null)
+    {
+        <Notice Style="@(_isError ? AlertStyle.Danger : AlertStyle.Success)">@_message</Notice>
+    }
+    @if (!string.IsNullOrWhiteSpace(_d.DecisionNote))
+    {
+        <Notice><strong>Note from approver:</strong> @_d.DecisionNote</Notice>
+    }
+
+    <ProgressTrack Steps="_d.Progress" NextText="@_d.NextText" />
+
+    @if (_d.CanApprove)
+    {
+        <RadzenCard class="card form-card decision-card">
+            <CardHeader Title="Your decision"
+                        Subtitle="@(_d.Status == RequestStatus.PendingSupervisor ? "You are named as the approver of this card." : "You are the e-commerce approver.")" />
+            <FormField Label="Note (required for reject / return)">
+                <RadzenTextBox @bind-Value="_decisionNote" Placeholder="Reason or comment" />
+            </FormField>
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="10px" class="form-actions">
+                <RadzenButton Text="Return for completion" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Disabled="_busy" Click="Return" />
+                <RadzenButton Text="Reject" ButtonStyle="ButtonStyle.Danger" Disabled="_busy" Click="Reject" />
+                <RadzenButton Text="Approve" ButtonStyle="ButtonStyle.Primary" Disabled="_busy" Click="Approve" />
+            </RadzenStack>
+        </RadzenCard>
+    }
+
+    @if (_d.Type == RequestType.Change)
+    {
+        <RadzenCard class="card form-card change-card">
+            <CardHeader Title="Requested change">
+                <RadzenText TextStyle="TextStyle.Caption" TagName="TagName.P" class="card-subtitle">Refers to card <RadzenLink Path="@($"/requests/{_d.TargetRequestId}")" Text="@($"#{_d.TargetNumber}")" /></RadzenText>
+            </CardHeader>
+            <RadzenStack Gap="10px" class="card-body info-list">
+                <InfoRow Label="Actions">
+                    @if (!_d.BlockCard && !_d.ResetBankingPassword) { <span>No action, data change only</span> }
+                    @if (_d.BlockCard) { <BadgePill Text="Block the card" Style="BadgeStyle.Danger" /> }
+                    @if (_d.IssueNewAfterBlock) { <BadgePill Text="Prepare a new card after the block" Style="BadgeStyle.Info" /> }
+                    @if (_d.ResetBankingPassword) { <BadgePill Text="Reset internet banking password" Style="BadgeStyle.Warning" /> }
+                </InfoRow>
+                @if (_d.LimitChange is not null)
+                {
+                    <InfoRow Label="Limit change">@(_d.LimitChange == LimitChangeKind.Permanent ? "Permanent" : $"Temporary, {_d.TemporaryFrom:d MMM yyyy} – {_d.TemporaryTo:d MMM yyyy}")</InfoRow>
+                }
+            </RadzenStack>
+            @if (_d.ChangeLines.Count == 0 && _d.Status == RequestStatus.Completed)
+            {
+                <RadzenText TextStyle="TextStyle.Caption" TagName="TagName.P" class="card-subtitle card-body">The change has been applied to the card — the exact values are in the history of card <RadzenLink Path="@($"/requests/{_d.TargetRequestId}")" Text="@($"#{_d.TargetNumber}")" />.</RadzenText>
+            }
+            @if (_d.ChangeLines.Count > 0)
+            {
+                <ChangeLinesGrid Lines="_d.ChangeLines" />
+            }
+        </RadzenCard>
+    }
+    else if (_d.Type == RequestType.NewAfterBlock && _d.TargetRequestId is not null)
+    {
+        <Notice>New card after the block of card <RadzenLink Path="@($"/requests/{_d.TargetRequestId}")" Text="@($"#{_d.TargetNumber}")" />.</Notice>
+    }
+
+    <RadzenRow Gap="24px" RowGap="0" class="detail-grid">
+        <RadzenColumn Size="12" SizeMD="6">
+            <RadzenCard class="card form-card">
+                <CardHeader Title="Company & accounts" />
+                <RadzenStack Gap="10px" class="card-body info-list">
+                    <InfoRow Label="Request">#@_d.Number · @RequestWorkflow.Label(_d.Type) · created @_d.CreatedAt.ToLocalTime().ToString("d MMM yyyy")</InfoRow>
+                    <InfoRow Label="Company">@_d.CompanyName</InfoRow>
+                    <InfoRow Label="Main account">@_d.MainAccount.AccountNumber (@_d.MainAccount.Currency)</InfoRow>
+                    @for (var i = 0; i < _d.AssignedAccounts.Count; i++)
+                    {
+                        <InfoRow Label="@($"Assigned account {i + 1}")">@_d.AssignedAccounts[i].AccountNumber (@_d.AssignedAccounts[i].Currency)</InfoRow>
+                    }
+                </RadzenStack>
+            </RadzenCard>
+        </RadzenColumn>
+
+        <RadzenColumn Size="12" SizeMD="6">
+            <RadzenCard class="card form-card">
+                <CardHeader Title="Card holder" />
+                <RadzenStack Gap="10px" class="card-body info-list">
+                    <InfoRow Label="Name">@_d.FirstName @_d.LastName</InfoRow>
+                    <InfoRow Label="E-mail">@_d.Email</InfoRow>
+                    <InfoRow Label="Mobile">@_d.Mobile</InfoRow>
+                    <InfoRow Label="Job position">@_d.JobPosition</InfoRow>
+                    <InfoRow Label="Approver">@(_d.NoApproverNeeded ? "None — the requester declared that no approver is needed" : $"{_d.SupervisorName} · {_d.SupervisorEmail} · {_d.SupervisorPhone}")</InfoRow>
+                    @if (_d.FiledByName is not null) { <InfoRow Label="Filed by">@_d.FiledByName</InfoRow> }
+                </RadzenStack>
+            </RadzenCard>
+        </RadzenColumn>
+
+        <RadzenColumn Size="12" SizeMD="6">
+            <RadzenCard class="card form-card">
+                <CardHeader Title="Payment card" />
+                <RadzenStack Gap="10px" class="card-body info-list">
+                    <InfoRow Label="Card type">@_d.CardTypeName</InfoRow>
+                    <InfoRow Label="Weekly limit — cash">@_d.WeeklyLimitCash.ToString("N0")</InfoRow>
+                    <InfoRow Label="Weekly limit — non-cash">@_d.WeeklyLimitNonCash.ToString("N0")</InfoRow>
+                    <InfoRow Label="Weekly limit — total">@_d.WeeklyLimitTotal.ToString("N0")</InfoRow>
+                    <InfoRow Label="E-commerce">@(_d.ECommerce ? $"Yes — approver {_d.HeadApproverEmail}" : "No")</InfoRow>
+                </RadzenStack>
+            </RadzenCard>
+        </RadzenColumn>
+
+        @if (_d.Type != RequestType.Change)
+        {
+            <RadzenColumn Size="12" SizeMD="6">
+                <RadzenCard class="card form-card">
+                    <CardHeader Title="Issued card" />
+                    <RadzenStack Gap="10px" class="card-body info-list">
+                        <InfoRow Label="Card number">@(_d.CardLast4 is null ? "—" : $"•••• •••• •••• {_d.CardLast4}")</InfoRow>
+                        <InfoRow Label="Valid to">@(_d.CardValidTo?.ToString("MM/yyyy") ?? "—")</InfoRow>
+                        <InfoRow Label="Handed over">@(_d.HandoverDate?.ToString("d MMM yyyy") ?? "—")</InfoRow>
+                        <InfoRow Label="Salary-deduction agreement signed">@(_d.SalaryDeductionAgreementSigned ? "Yes" : "No")</InfoRow>
+                        <InfoRow Label="Signed by holder">@(_d.SignedByHolder ? "Yes" : "No")</InfoRow>
+                        @if (_d.IsBlocked) { <InfoRow Label="Blocked">@(_d.BlockedAt?.ToString("d MMM yyyy") ?? "yes")</InfoRow> }
+                        @if (!string.IsNullOrWhiteSpace(_d.ProcessorNote)) { <InfoRow Label="Note">@_d.ProcessorNote</InfoRow> }
+                    </RadzenStack>
+                </RadzenCard>
+            </RadzenColumn>
+        }
+    </RadzenRow>
+
+    @if (_d.CanProcess)
+    {
+        <RadzenCard class="card form-card processor-card">
+            <CardHeader Title="Processing (Card Office)"
+                        Subtitle="@ProcessingSubtitle" />
+            @if (_d.NoApproverNeeded && RequestWorkflow.IsWithProcessor(_d.Status))
+            {
+                <Notice>Submitted <strong>without an approver</strong> — the requester declared that the card holder has nobody above them. Check the declaration before you send the request to the bank.</Notice>
+            }
+            @if (_d.Type != RequestType.Change)
+            {
+                <RadzenRow Gap="16px" RowGap="16px" class="card-body">
+                    <RadzenColumn Size="12" SizeMD="6">
+                        <FormField Label="Card number — last 4 digits">
+                            <RadzenTextBox @bind-Value="_p.CardLast4" MaxLength="4" />
+                        </FormField>
+                    </RadzenColumn>
+                    <RadzenColumn Size="12" SizeMD="6">
+                        <FormField Label="Card valid to">
+                            <RadzenDatePicker TValue="DateOnly?" @bind-Value="_p.CardValidTo" DateFormat="d MMM yyyy" />
+                        </FormField>
+                    </RadzenColumn>
+                    <RadzenColumn Size="12" SizeMD="6">
+                        <FormField Label="Handover date">
+                            <RadzenDatePicker TValue="DateOnly?" @bind-Value="_p.HandoverDate" DateFormat="d MMM yyyy" />
+                        </FormField>
+                    </RadzenColumn>
+                    <RadzenColumn Size="12" SizeMD="6">
+                        <FormField Label="Agreements">
+                            <CheckField @bind-Value="_p.SalaryDeductionAgreementSigned" Text="Salary-deduction agreement signed" />
+                            <CheckField @bind-Value="_p.SignedByHolder" Text="Signed by card holder" />
+                        </FormField>
+                    </RadzenColumn>
+                </RadzenRow>
+            }
+            <FormField Label="Note" Class="rz-mt-4">
+                <RadzenTextBox @bind-Value="_p.ProcessorNote" />
+            </FormField>
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="10px" class="form-actions">
+                <RadzenButton Text="Save" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Disabled="_busy" Click="() => SaveProcessing(false)" />
+                @if (_d.Status == RequestStatus.Approved)
+                {
+                    <RadzenButton Text="Mark as sent by hand" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Disabled="_busy" Click="MarkSentByHand" />
+                    <RadzenButton Text="Send to bank" ButtonStyle="ButtonStyle.Primary" Disabled="_busy" Click="SendToBank" />
+                }
+                @if (_d.Status == RequestStatus.SentToBank && _d.Type != RequestType.Change)
+                {
+                    <RadzenButton Text="Documents arrived — waiting for signature" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Disabled="_busy" Click="MarkAwaitingSignature" />
+                }
+                @if (RequestWorkflow.CanBeCompleted(_d.Status))
+                {
+                    <RadzenButton Text="Save & mark completed" ButtonStyle="ButtonStyle.Primary" Disabled="_busy" Click="() => SaveProcessing(true)" />
+                }
+            </RadzenStack>
+        </RadzenCard>
+    }
+
+    <RadzenCard class="card form-card">
+        <CardHeader Title="Documents" />
+        @if (_d.Documents.Count == 0)
+        {
+            <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" Text="No documents attached." class="text-muted card-body" />
+        }
+        <RadzenStack Gap="8px" class="doc-list">
+            @foreach (var doc in _d.Documents)
+            {
+                <DocumentItem Name="@doc.FileName" Meta="@($"{doc.UploadedByName} · {doc.UploadedAt.ToLocalTime():d MMM yyyy HH:mm}")">
+                    <RadzenButton Text="Download" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Disabled="_busy" Click="() => Download(doc)" />
+                    @if (_d.CanProcess || _d.CanEdit)
+                    {
+                        <RadzenButton Text="Delete" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Disabled="_busy" Click="() => DeleteDoc(doc)" />
+                    }
+                </DocumentItem>
+            }
+        </RadzenStack>
+        @if (_d.CanProcess || _d.CanEdit)
+        {
+            @* Radzen has no component that hands a Blazor Server circuit an IBrowserFile, so the built-in InputFile stays. *@
+            <label class="upload-zone">
+                <InputFile OnChange="Upload" multiple disabled="@_busy" />
+                <RadzenText TagName="TagName.Div" Text="📎" class="upload-zone-icon" />
+                <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" Text="Click to add documents" />
+                <RadzenText TagName="TagName.Span" Text="Up to 20 MB each" />
+            </label>
+        }
+    </RadzenCard>
+
+    <RadzenCard class="card form-card">
+        <CardHeader Title="History" />
+        <RadzenStack Gap="8px" class="card-body history">
+            @foreach (var h in _d.History)
+            {
+                <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.Div">
+                    <RadzenText TagName="TagName.Span" Text="@h.At.ToLocalTime().ToString("d MMM yyyy HH:mm")" class="history-at" />
+                    <strong>@h.Action</strong> · @h.UserName@(string.IsNullOrWhiteSpace(h.Detail) ? "" : $" — {h.Detail}")
+                </RadzenText>
+            }
+        </RadzenStack>
+    </RadzenCard>
+}

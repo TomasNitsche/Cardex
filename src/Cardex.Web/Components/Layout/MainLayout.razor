@@ -1,0 +1,119 @@
+@inherits LayoutComponentBase
+
+<header class="topbar">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="16px" class="topbar-left">
+        <RadzenButton Variant="Variant.Text" Click="ToggleSidebar" class="menu-toggle"
+                      aria-label="@(_sidebarCollapsed ? "Show menu" : "Hide menu")" title="@(_sidebarCollapsed ? "Show menu" : "Hide menu")">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+        </RadzenButton>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="10px" class="brand">
+            <RadzenText TagName="TagName.Span" Text="Cardex" class="brand-name" />
+        </RadzenStack>
+    </RadzenStack>
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="12px" class="topbar-right">
+        @if (DevSwitcher.Enabled)
+        {
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="8px" class="dev-switch"
+                         title="Development only: act as another user (applies to this whole web process)">
+                <RadzenText TagName="TagName.Span" Text="DEV" class="dev-switch-tag" />
+                <RadzenDropDown TValue="string" Value="@DevSwitcher.ActiveKey" ValueChanged="SwitchUser" Data="DevUsers" TextProperty="Text" ValueProperty="Key" aria-label="Switch user" />
+            </RadzenStack>
+        }
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="10px" class="user-menu">
+            <RadzenText TagName="TagName.Div" Text="@Initials" class="user-avatar" />
+            <RadzenStack Gap="0" class="user-info">
+                <RadzenText TagName="TagName.Div" Text="@(_me?.DisplayName ?? CurrentUser.DisplayName)" class="user-name" />
+                <RadzenText TagName="TagName.Div" Text="@(_me?.Title ?? CurrentUser.Role)" class="user-role" />
+            </RadzenStack>
+            @if (!Auth.IsDev)
+            {
+                <RadzenButton Text="Sign out" Variant="Variant.Text" Size="ButtonSize.Small" Click="SignOut" class="signout-button" title="Sign out" />
+            }
+        </RadzenStack>
+    </RadzenStack>
+</header>
+
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0" class="app-layout">
+    <nav class="sidebar @SidebarClass">
+        @if (_isProcessor)
+        {
+            <RadzenText TagName="TagName.Div" Text="Register" class="sidebar-section-label" />
+            <NavLink class="nav-item" href="/" Match="NavLinkMatch.All" ActiveClass="active">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+                </svg>
+                All cards &amp; requests
+            </NavLink>
+        }
+        else
+        {
+            <RadzenText TagName="TagName.Div" Text="My cards" class="sidebar-section-label" />
+            <NavLink class="nav-item" href="/" Match="NavLinkMatch.All" ActiveClass="active">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+                </svg>
+                My cards &amp; requests
+            </NavLink>
+        }
+
+        <NavLink class="nav-item" href="/requests/new" ActiveClass="active">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            New request
+        </NavLink>
+
+        @* Only people who act as approvers see this: something waits for them, or they have decided before (history stays). *@
+        @if (_me?.PendingApprovals > 0 || _me?.HasApprovalHistory == true)
+        {
+            <RadzenStack Gap="0" class="sidebar-divider" />
+            <RadzenText TagName="TagName.Div" Text="Approvals" class="sidebar-section-label" />
+            <NavLink class="nav-item" href="/approvals" ActiveClass="active">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                </svg>
+                To approve &amp; history
+                @if (_me!.PendingApprovals > 0)
+                {
+                    <RadzenBadge BadgeStyle="BadgeStyle.Primary" IsPill="true" Text="@_me.PendingApprovals.ToString()" class="nav-badge" />
+                }
+            </NavLink>
+        }
+
+        @if (_isAdmin)
+        {
+            <RadzenStack Gap="0" class="sidebar-divider" />
+            <RadzenText TagName="TagName.Div" Text="Administration" class="sidebar-section-label" />
+            <NavLink class="nav-item" href="/admin/users" ActiveClass="active">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                Users &amp; roles
+            </NavLink>
+
+            <NavLink class="nav-item" href="/admin/domains" ActiveClass="active">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                </svg>
+                Allowed domains
+            </NavLink>
+        }
+
+        <AppInfoMenu />
+    </nav>
+
+    <main class="main-content @MainClass">
+        @Body
+    </main>
+</RadzenStack>
+
+@* Part of the Blazor framework template: its script shows and hides this bar by id/class. *@
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>

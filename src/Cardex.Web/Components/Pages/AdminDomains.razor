@@ -1,0 +1,92 @@
+@page "/admin/domains"
+
+<PageTitle>Allowed domains · Cardex</PageTitle>
+
+<PageHeader Crumbs="_crumbs" Title="Allowed domains">
+    <Actions>
+        @if (!_editing && _domains is not null)
+        {
+            <RadzenButton Text="+ Add domain" ButtonStyle="ButtonStyle.Primary" Click="StartCreate" />
+        }
+    </Actions>
+</PageHeader>
+
+@if (_forbidden)
+{
+    <Notice Style="AlertStyle.Danger">Administrator access is required.</Notice>
+}
+else if (_loadError is not null)
+{
+    <Notice Style="AlertStyle.Danger">@_loadError</Notice>
+}
+else if (_domains is null)
+{
+    <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" Text="Loading…" class="text-muted" />
+}
+else
+{
+    @if (_message is not null)
+    {
+        <Notice Style="AlertStyle.Success">@_message</Notice>
+    }
+
+    @if (_editing)
+    {
+        <RadzenCard class="card form-card">
+            <CardHeader Title="@(_editId is null ? "New domain" : $"Edit {_input.Domain}")" />
+            @if (_errors.Count > 0)
+            {
+                <Notice Style="AlertStyle.Danger" Errors="_errors" />
+            }
+            <RadzenRow Gap="16px" RowGap="16px" class="card-body">
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField Label="E-mail domain" Required="true"
+                               Hint="@(_editId is null ? "The part after the @ in the company's e-mail addresses, e.g. company.example. It cannot be changed later." : "The domain cannot be changed.")">
+                        <RadzenTextBox @bind-Value="_input.Domain" Disabled="@(_editId is not null)" Placeholder="e.g. company.example" />
+                    </FormField>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField Label="Company" Required="true">
+                        <RadzenTextBox @bind-Value="_input.CompanyName" />
+                    </FormField>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField Label="Status" Hint="Turn it off to stop new people of this company from signing in. People who already have an account keep it.">
+                        <CheckField @bind-Value="_input.IsActive" Text="Active (people with this e-mail domain may sign in)" />
+                    </FormField>
+                </RadzenColumn>
+            </RadzenRow>
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="10px" class="form-actions">
+                <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Disabled="_busy" Click="Cancel" />
+                <RadzenButton Text="@(_busy ? "Saving…" : "Save")" ButtonStyle="ButtonStyle.Primary" Disabled="_busy" Click="Save" />
+            </RadzenStack>
+        </RadzenCard>
+    }
+
+    <RadzenCard class="card">
+        <RadzenDataGrid GridLines="DataGridGridLines.Horizontal" TItem="AllowedDomainDto" Data="_domains" AllowSorting="true" RowRender="RenderRow">
+            <Columns>
+                <RadzenDataGridColumn TItem="AllowedDomainDto" Property="Domain" Title="Domain">
+                    <Template Context="d"><strong>@d.Domain</strong></Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="AllowedDomainDto" Property="CompanyName" Title="Company" />
+                <RadzenDataGridColumn TItem="AllowedDomainDto" Property="IsActive" Title="Status">
+                    <Template Context="d">@(d.IsActive ? "Active" : "Inactive")</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="AllowedDomainDto" Title="" Sortable="false" TextAlign="TextAlign.Right">
+                    <Template Context="d"><RadzenButton Text="Edit" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Click="() => StartEdit(d)" /></Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </RadzenCard>
+
+    <RadzenCard class="card form-card role-help">
+        <CardHeader Title="How it works" />
+        <RadzenStack Gap="10px" class="card-body info-list">
+            <InfoRow Label="Who may sign in">Anybody whose e-mail address ends with an active domain on this list. They type their address, receive a one-time code by e-mail and enter it. No account has to be prepared: the first sign-in creates it with the Requester role.</InfoRow>
+            <InfoRow Label="People you added">A person you added under Users &amp; roles may sign in whatever their domain is, until you deactivate them.</InfoRow>
+            <InfoRow Label="Approvers">An approver or e-commerce approver named on a request (and a card holder an assistant requests a card for) must be able to sign in, so a request is refused while their e-mail domain is not on this list.</InfoRow>
+            <InfoRow Label="More rights">The first sign-in gives the Requester role only. Give someone more rights under Users &amp; roles.</InfoRow>
+        </RadzenStack>
+    </RadzenCard>
+}

@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "cardex-api", "runtimeExecutable": "dotnet", "runtimeArgs": ["run", "--project", "src/Cardex.Api", "--launch-profile", "http"], "port": 5380 },
+    { "name": "cardex-web", "runtimeExecutable": "dotnet", "runtimeArgs": ["run", "--project", "src/Cardex.Web", "--launch-profile", "http"], "port": 5399 }
+  ]
+}

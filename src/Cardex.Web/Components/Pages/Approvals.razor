@@ -1,0 +1,74 @@
+@page "/approvals"
+
+<PageTitle>Approvals · Cardex</PageTitle>
+
+<PageHeader Crumbs="_crumbs" Title="Approvals" />
+
+@if (_loading)
+{
+    <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" Text="Loading…" class="text-muted" />
+}
+else
+{
+    <RadzenCard class="card">
+        <CardHeader Title="Waiting for your approval" />
+        @if (_rows.Count == 0)
+        {
+            <EmptyState Icon="✓" Title="Nothing to approve" Text="Requests where you are named as the approver or e-commerce approver show up here." />
+        }
+        else
+        {
+            <RadzenDataGrid GridLines="DataGridGridLines.Horizontal" TItem="CardRequestRow" Data="_rows" AllowSorting="true" RowRender="RenderOpenRow" RowClick="@(a => { if (a.Data is { } r) Open(r.Id); })">
+                <Columns>
+                    <RadzenDataGridColumn TItem="CardRequestRow" Property="Number" Title="#" />
+                    <RadzenDataGridColumn TItem="CardRequestRow" Property="Status" Title="Status">
+                        <Template Context="r"><StatusBadge Status="r.Status" /></Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="CardRequestRow" Property="HolderName" Title="Holder">
+                        <Template Context="r"><strong>@r.HolderName</strong></Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="CardRequestRow" Property="CompanyName" Title="Company" />
+                    <RadzenDataGridColumn TItem="CardRequestRow" Property="CardTypeName" Title="Card type" />
+                    <RadzenDataGridColumn TItem="CardRequestRow" Property="WeeklyLimitTotal" Title="Weekly limit">
+                        <Template Context="r">@r.WeeklyLimitTotal.ToString("N0")</Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="CardRequestRow" Property="UpdatedAt" Title="Submitted">
+                        <Template Context="r">@r.UpdatedAt.ToLocalTime().ToString("d MMM yyyy")</Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        }
+    </RadzenCard>
+
+    <RadzenCard class="card">
+        <CardHeader Title="Your decisions" Subtitle="What you approved, rejected or returned — newest first." />
+        @if (_history.Count == 0)
+        {
+            <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" Text="You have not decided on any request yet." class="text-muted" />
+        }
+        else
+        {
+            <RadzenDataGrid GridLines="DataGridGridLines.Horizontal" TItem="ApprovalHistoryRow" Data="_history" AllowSorting="true" RowRender="RenderHistoryRow" RowClick="@(a => { if (a.Data is { } h) OpenHistory(h); })">
+                <Columns>
+                    <RadzenDataGridColumn TItem="ApprovalHistoryRow" Property="Number" Title="#" />
+                    <RadzenDataGridColumn TItem="ApprovalHistoryRow" Property="Decision" Title="Your decision">
+                        <Template Context="h"><strong>@h.Decision</strong></Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ApprovalHistoryRow" Property="DecidedAt" Title="Decided">
+                        <Template Context="h">@h.DecidedAt.ToLocalTime().ToString("d MMM yyyy")</Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ApprovalHistoryRow" Property="HolderName" Title="Holder" />
+                    <RadzenDataGridColumn TItem="ApprovalHistoryRow" Property="CompanyName" Title="Company" />
+                    <RadzenDataGridColumn TItem="ApprovalHistoryRow" Property="CardTypeName" Title="Card type" />
+                    <RadzenDataGridColumn TItem="ApprovalHistoryRow" Property="WeeklyLimitTotal" Title="Weekly limit">
+                        <Template Context="h">@h.WeeklyLimitTotal.ToString("N0")</Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ApprovalHistoryRow" Property="Note" Title="Note" />
+                    <RadzenDataGridColumn TItem="ApprovalHistoryRow" Property="CurrentStatus" Title="Request now">
+                        <Template Context="h"><StatusBadge Status="h.CurrentStatus" /></Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        }
+    </RadzenCard>
+}

@@ -1,0 +1,139 @@
+@page "/admin/users"
+
+<PageTitle>Users &amp; roles · Cardex</PageTitle>
+
+<PageHeader Crumbs="_crumbs" Title="Users & roles">
+    <Actions>
+        @if (!_editing && _users is not null)
+        {
+            <RadzenButton Text="+ Add user" ButtonStyle="ButtonStyle.Primary" Click="StartCreate" />
+        }
+    </Actions>
+</PageHeader>
+
+@if (_forbidden)
+{
+    <Notice Style="AlertStyle.Danger">Administrator access is required.</Notice>
+}
+else if (_loadError is not null)
+{
+    <Notice Style="AlertStyle.Danger">@_loadError</Notice>
+}
+else if (_users is null)
+{
+    <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" Text="Loading…" class="text-muted" />
+}
+else
+{
+    @if (_message is not null)
+    {
+        <Notice Style="AlertStyle.Success">@_message</Notice>
+    }
+
+    @if (_editing)
+    {
+        <RadzenCard class="card form-card">
+            <CardHeader Title="@(_editId is null ? "New user" : $"Edit {_input.UserName}")" />
+            @if (_errors.Count > 0)
+            {
+                <Notice Style="AlertStyle.Danger" Errors="_errors" />
+            }
+            <RadzenRow Gap="16px" RowGap="16px" class="card-body">
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField Label="User name" Required="true"
+                               Hint="@(_editId is null ? "The login name; it cannot be changed later." : "The login name cannot be changed.")">
+                        <RadzenTextBox @bind-Value="_input.UserName" Disabled="@(_editId is not null)" Placeholder="e.g. eva.novakova" />
+                    </FormField>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField Label="Name" Required="true">
+                        <RadzenTextBox @bind-Value="_input.DisplayName" />
+                    </FormField>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField Label="E-mail" Required="true">
+                        <RadzenTextBox @bind-Value="_input.Email" inputmode="email" />
+                    </FormField>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField Label="Role" Required="true" Hint="@RoleHelp(_input.Role)">
+                        <RadzenDropDown TValue="UserRole" @bind-Value="_input.Role" Data="_roles" TextProperty="Text" ValueProperty="Value" />
+                    </FormField>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField Label="Status">
+                        <CheckField @bind-Value="_input.IsActive" Text="Active (may use the application)" />
+                    </FormField>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="6">
+                    <FormField Label="Functions" Hint="E-commerce approver: offered on requests when the company directory names none. Assistant: may request cards for other people (e.g. for the managers they work for) and sees those requests.">
+                        <CheckField @bind-Value="_input.IsECommerceApprover" Text="E-commerce approver" />
+                        <CheckField @bind-Value="_input.IsAssistant" Text="Assistant (requests cards for other people)" />
+                    </FormField>
+                </RadzenColumn>
+                @if (_editId is not null && _editHasMicrosoft)
+                {
+                    <RadzenColumn Size="12" SizeMD="6">
+                        <FormField Label="Microsoft sign-in"
+                                   Hint="The person is bound to a Microsoft account (set at the first sign-in with Microsoft). If IT created the person's Microsoft account again, or a wrong one was bound, unlink it: the next sign-in with Microsoft binds the right one.">
+                            @if (_confirmUnlink)
+                            {
+                                <RadzenStack Orientation="Orientation.Horizontal" Gap="8px" AlignItems="AlignItems.Center">
+                                    <RadzenButton Text="Yes, unlink" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" Disabled="_busy" Click="UnlinkMicrosoft" />
+                                    <RadzenButton Text="Keep" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.Small" Disabled="_busy" Click="() => _confirmUnlink = false" />
+                                </RadzenStack>
+                            }
+                            else
+                            {
+                                <RadzenButton Text="Unlink Microsoft account" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Size="ButtonSize.Small" Disabled="_busy" Click="() => _confirmUnlink = true" />
+                            }
+                        </FormField>
+                    </RadzenColumn>
+                }
+            </RadzenRow>
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="10px" class="form-actions">
+                <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Disabled="_busy" Click="Cancel" />
+                <RadzenButton Text="@(_busy ? "Saving…" : "Save")" ButtonStyle="ButtonStyle.Primary" Disabled="_busy" Click="Save" />
+            </RadzenStack>
+        </RadzenCard>
+    }
+
+    <RadzenCard class="card">
+        <RadzenDataGrid GridLines="DataGridGridLines.Horizontal" TItem="UserAdminDto" Data="_users" AllowSorting="true" RowRender="RenderRow">
+            <Columns>
+                <RadzenDataGridColumn TItem="UserAdminDto" Property="DisplayName" Title="Name">
+                    <Template Context="u"><strong>@u.DisplayName</strong>@if (u.Id == _meId) { <span class="you-tag">you</span> }</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="UserAdminDto" Property="UserName" Title="User name" />
+                <RadzenDataGridColumn TItem="UserAdminDto" Property="Email" Title="E-mail" />
+                <RadzenDataGridColumn TItem="UserAdminDto" Property="Role" Title="Role">
+                    <Template Context="u">
+                        <RadzenText TagName="TagName.Span" Text="@RolePermissions.Label(u.Role)" class="role-badge" />
+                        @if (u.IsECommerceApprover) { <RadzenText TagName="TagName.Span" Text="E-commerce approver" class="role-badge" /> }
+                        @if (u.IsAssistant) { <RadzenText TagName="TagName.Span" Text="Assistant" class="role-badge" /> }
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="UserAdminDto" Property="IsActive" Title="Status">
+                    <Template Context="u">@(u.IsActive ? "Active" : "Inactive")</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="UserAdminDto" Title="" Sortable="false" TextAlign="TextAlign.Right">
+                    <Template Context="u"><RadzenButton Text="Edit" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Click="() => StartEdit(u)" /></Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </RadzenCard>
+
+    <RadzenCard class="card form-card role-help">
+        <CardHeader Title="What the roles mean" />
+        <RadzenStack Gap="10px" class="card-body info-list">
+            @foreach (var r in Enum.GetValues<UserRole>())
+            {
+                <InfoRow Label="@RolePermissions.Label(r)">@RoleHelp(r)</InfoRow>
+            }
+            <InfoRow Label="Everyone else">Anybody in the company directory can sign in and gets the Requester role automatically the first time — you do not need to add them. Add a user here only for people the directory does not know (e.g. a small company).</InfoRow>
+            <InfoRow Label="Approver">Not a role. A person becomes an approver when a request names them — the requester chooses (the supervisor from the company directory is offered) and answers for the choice; they then see “To approve” in the menu.</InfoRow>
+            <InfoRow Label="E-commerce approver">A function you can assign to any user. It is used when the directory names no e-commerce approver for the requester; approval rights themselves still come from being named on the request.</InfoRow>
+            <InfoRow Label="Assistant">A function you can assign to any user. An assistant may request cards (new, change, block) for other people of the allowed companies and sees those requests next to their own. The card holder sees the card too when they sign in with the e-mail on the request.</InfoRow>
+        </RadzenStack>
+    </RadzenCard>
+}

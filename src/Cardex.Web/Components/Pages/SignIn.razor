@@ -1,0 +1,61 @@
+@page "/signin"
+@layout SignInLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+
+<PageTitle>Sign in · Cardex</PageTitle>
+
+@* Rendered by the server for one request at a time (no interactivity): the sign-in cookie is set while the form is processed.
+   That is why the inputs are plain HTML — Radzen inputs need an interactive circuit. *@
+<RadzenCard class="card form-card signin-card">
+    <CardHeader Title="Sign in" />
+    <RadzenStack Gap="14px" class="card-body">
+        @if (_message is not null)
+        {
+            <Notice Style="@_messageStyle">@_message</Notice>
+        }
+
+        @if (!_codeSent)
+        {
+            @if (MicrosoftEnabled)
+            {
+                <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" class="text-muted">
+                    Do you have a company Microsoft account? Sign in with it — no code needed.
+                </RadzenText>
+                <a href="@MicrosoftPath" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default signin-button signin-microsoft">
+                    <span class="rz-button-box"><span class="rz-button-text">Sign in with Microsoft</span></span>
+                </a>
+                <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" class="text-muted signin-or">Otherwise use an e-mail code:</RadzenText>
+            }
+            <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" class="text-muted">
+                Enter your e-mail address. If your company may use Cardex, we send you a code to sign in with.
+            </RadzenText>
+            <EditForm Model="Request" FormName="request-code" OnValidSubmit="RequestCodeAsync" class="signin-form">
+                <AntiforgeryToken />
+                <FormField Label="E-mail address" Required="true">
+                    <InputText @bind-Value="Request.Email" type="email" class="rz-textbox signin-input" autocomplete="email" inputmode="email" autofocus />
+                </FormField>
+                <button type="submit" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default signin-button">
+                    <span class="rz-button-box"><span class="rz-button-text">Send me a code</span></span>
+                </button>
+            </EditForm>
+        }
+        else
+        {
+            <RadzenText TextStyle="TextStyle.Body2" TagName="TagName.P" class="text-muted">
+                If <strong>@_email</strong> may use Cardex, a 6-digit code is on its way (it is valid for a few minutes). Enter it here.
+            </RadzenText>
+            <EditForm Model="Verify" FormName="verify-code" OnValidSubmit="VerifyCodeAsync" class="signin-form">
+                <AntiforgeryToken />
+                <input type="hidden" name="Verify.Email" value="@_email" />
+                <FormField Label="Code" Required="true">
+                    <InputText @bind-Value="Verify.Code" class="rz-textbox signin-input signin-code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" autofocus />
+                </FormField>
+                <button type="submit" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default signin-button">
+                    <span class="rz-button-box"><span class="rz-button-text">Sign in</span></span>
+                </button>
+            </EditForm>
+            <RadzenLink Path="@SignInPath" Text="Use another address or send a new code" class="signin-link" />
+        }
+    </RadzenStack>
+</RadzenCard>

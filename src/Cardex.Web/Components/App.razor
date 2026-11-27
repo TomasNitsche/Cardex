@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/Radzen.Blazor/css/default.css"]" />
+    <link rel="stylesheet" href="@Assets["cardex.css"]" />
+    <link rel="stylesheet" href="@Assets["radzen-theme.css"]" />
+    <link rel="stylesheet" href="@Assets["Cardex.Web.styles.css"]" />
+    <ImportMap />
+    <HeadOutlet />
+</head>
+
+<body>
+    <RadzenStack id="cardex-splash" role="img" aria-label="CARDEX" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center" Gap="0">
+        <RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Center" Gap="0" class="cs-stage">
+            <RadzenStack AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center" Gap="0" class="cs-scene">
+                <RadzenStack Gap="0" class="cs-tilt">
+                    <RadzenStack Gap="0" class="cs-spin">
+                        <RadzenStack Gap="0" class="cs-face cs-front">
+                            <RadzenStack Gap="0" class="cs-chip" />
+                            <svg class="cs-waves" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6a8 8 0 0 1 0 12M12.5 3.5a12 12 0 0 1 0 17M17 1a16 16 0 0 1 0 22" /></svg>
+                            <RadzenText TagName="TagName.Span" Text="&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull;" class="cs-dots" />
+                        </RadzenStack>
+                        <RadzenStack Gap="0" class="cs-face cs-back">
+                            <RadzenStack Gap="0" class="cs-stripe" />
+                            <RadzenStack Gap="0" class="cs-sign" />
+                        </RadzenStack>
+                        <RadzenStack Gap="0" class="cs-edge cs-edge-l" /><RadzenStack Gap="0" class="cs-edge cs-edge-r" />
+                        <RadzenStack Gap="0" class="cs-edge cs-edge-t" /><RadzenStack Gap="0" class="cs-edge cs-edge-b" />
+                    </RadzenStack>
+                </RadzenStack>
+                <RadzenStack Gap="0" class="cs-shadow" />
+            </RadzenStack>
+            <RadzenText TagName="TagName.Div" Text="CARDEX" class="cs-label" />
+            <RadzenText TagName="TagName.Div" class="cs-powered"><strong>Demo application</strong></RadzenText>
+        </RadzenStack>
+    </RadzenStack>
+
+    @* Global interactivity: the layout (sidebar toggle) must be interactive too, not only the pages — except the sign-in page, which is rendered statically (see App.razor.cs). *@
+    <Routes @rendermode="RenderModeForPage" />
+    <ReconnectModal />
+    @* Through @Assets so the URL carries a fingerprint: after a Radzen upgrade browsers cannot keep the old script or styles from their cache. *@
+    <script src="@Assets["_content/Radzen.Blazor/Radzen.Blazor.js"]"></script>
+    <script src="download.js"></script>
+    <script src="@Assets["splash.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>

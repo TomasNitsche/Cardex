@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
+    <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)\..\..\contracts\</OpenApiDocumentsDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+    <!-- Design-time only: lets `dotnet ef` use this project as the startup project (migrations). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.11">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.12">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cardex.Application\Cardex.Application.csproj" />
+    <ProjectReference Include="..\Cardex.Infrastructure\Cardex.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <!-- Copy generated OpenAPI JSON to contract.yaml (YAML-compatible JSON superset for tooling) -->
+  <Target Name="CopyOpenApiContract" AfterTargets="GenerateOpenApiDocuments">
+    <Copy SourceFiles="$(OpenApiDocumentsDirectory)Cardex.Api.json" DestinationFiles="$(OpenApiDocumentsDirectory)contract.json" Condition="Exists('$(OpenApiDocumentsDirectory)Cardex.Api.json')" />
+    <Copy SourceFiles="$(OpenApiDocumentsDirectory)Cardex.Api.json" DestinationFiles="$(OpenApiDocumentsDirectory)contract.yaml" Condition="Exists('$(OpenApiDocumentsDirectory)Cardex.Api.json')" />
+  </Target>
+
+</Project>

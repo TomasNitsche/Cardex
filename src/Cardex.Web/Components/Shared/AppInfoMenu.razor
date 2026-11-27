@@ -1,0 +1,26 @@
+@* Footer of the sidebar: one button that opens a small menu upwards. For now it holds the system info and the version. *@
+<RadzenStack Gap="0" class="app-info">
+    @if (_open)
+    {
+        <RadzenStack class="app-info-backdrop" @onclick="Close" aria-hidden="true" />
+        <RadzenStack Gap="6px" class="app-info-menu" role="menu">
+            <RadzenText TagName="TagName.Div" Text="System info" class="app-info-title" />
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" class="app-info-row">
+                <RadzenText TagName="TagName.Span" Text="Version" class="app-info-key" />
+                <RadzenText TagName="TagName.Span" Text="@AppVersion.Current" class="app-info-value" />
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" class="app-info-row">
+                <RadzenText TagName="TagName.Span" Text="Environment" class="app-info-key" />
+                <RadzenText TagName="TagName.Span" Text="@Environment.EnvironmentName" class="app-info-value" />
+            </RadzenStack>
+        </RadzenStack>
+    }
+    <RadzenButton Variant="Variant.Text" Click="Toggle" class="app-info-button" title="System info"
+                  aria-haspopup="true" aria-expanded="@(_open ? "true" : "false")">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+        <span class="app-info-label">System info</span>
+        <span class="app-info-version">v@(AppVersion.Current)</span>
+    </RadzenButton>
+</RadzenStack>

@@ -1,0 +1,8 @@
+<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Wrap="FlexWrap.Wrap" Gap="12px" class="card-header">
+    <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" Text="@Title" class="card-title" />
+    @if (Subtitle is not null)
+    {
+        <RadzenText TextStyle="TextStyle.Caption" TagName="TagName.P" Text="@Subtitle" class="card-subtitle" />
+    }
+    @ChildContent
+</RadzenStack>
