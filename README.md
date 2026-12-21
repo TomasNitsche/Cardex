@@ -184,10 +184,12 @@ Two kinds, kept apart on purpose:
 
 Different developers use different AI tools, so project knowledge is kept in two places that **must stay in sync**:
 
-- **`CLAUDE.md`** — auto-loaded by Claude Code; condensed rules + Claude-specific setup (`.claude/agents/`, `/feature-done`).
+- **`CLAUDE.md`** — auto-loaded by Claude Code; condensed rules + Claude-specific setup (`.claude/agents/`, `/feature-done`, `/develop-feature`).
 - **`AI/Architect.md`** and **`AI/Skills/*.md`** — full, tool-agnostic spec and conventions. Point Cursor/Copilot/etc. at these.
 
-Run `/feature-done` in Claude Code after finishing a feature — review + tests via the `cardex-code-reviewer` and `cardex-test-writer` subagents.
+Run `/develop-feature <task>` in Claude Code to have a feature built end to end by four agents, each in its own lane — planner, reviewer (plan), developer, tester, reviewer (code) — with at most 3 plan-review rounds and 3 repair cycles; the result stays uncommitted for you (`AI/Skills/develop-feature-workflow.md`).
+
+Run `/feature-done` in Claude Code after finishing a feature yourself — review + tests via the `cardex-code-reviewer` and `cardex-test-writer` subagents.
 
 ## Libraries (free licenses only)
 

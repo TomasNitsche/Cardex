@@ -75,9 +75,10 @@ The version comes from the Azure DevOps pipeline (`azure-pipelines.yml`): `versi
 
 ## Claude Code project setup
 
-- `.claude/agents/` — `cardex-code-reviewer`, `cardex-test-writer` subagents.
+- `.claude/agents/` — `cardex-code-reviewer`, `cardex-test-writer` subagents (for `/feature-done`) and `planner`, `developer`, `tester`, `reviewer` (for `/develop-feature`).
 - `.claude/commands/feature-done.md` — `/feature-done` runs both in parallel after a feature is implemented.
-- `AI/Skills/` — repo-specific skills (architecture, conventions, domain/workflow, UI design system, **documentation upkeep**).
-- `.claude/skills/cardex-documentation/` — Claude Code entry point of the documentation skill.
+- `.claude/skills/develop-feature/` — the autonomous multi-agent workflow, started with `/develop-feature <task>`: planner writes a plan, reviewer approves it (max 3 rounds), developer implements (code + docs, no new tests), tester writes/runs tests (files under `tests/` only), reviewer reviews the code, at most 3 repair cycles. **Each agent is responsible only for its own stage** — the planner and reviewer never write source, the tester never touches production code, the developer never plans or declares done; the orchestrator checks it with `git status` after every stage. Agents exchange state only through `.claude/workflow/current/` (git-ignored; earlier runs move to `.claude/workflow/archive/`). It never commits, pushes or deploys. Tool-agnostic description: `AI/Skills/develop-feature-workflow.md`.
+- `AI/Skills/` — repo-specific skills (architecture, conventions, domain/workflow, UI design system, **documentation upkeep**, and the workflow roles: `plan-feature`, `implement-feature`, `write-test`, `review-code`).
+- `.claude/skills/cardex-*/` — Claude Code entry points of those skills: `cardex-documentation`, `cardex-plan-feature`, `cardex-implement-feature`, `cardex-write-test`, `cardex-review-code` (each only says "follow `AI/Skills/<name>.md`", so other AI tools read the same rules).
 - `docs/` — business documentation (`docs/business/`, source of truth) and the role-specific Help sources (`docs/help/`); see `docs/README.md`.
 - `AI/Prompts/` — tool-agnostic prompt templates.

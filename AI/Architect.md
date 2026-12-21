@@ -121,6 +121,10 @@ Entity Framework Core (SQL Server) with migrations — no stored procedures, no 
 
 The application version is set by the Azure DevOps pipeline (`azure-pipelines.yml`), not in code. `versionPrefix` (`0.0` until the application is declared production, then `1.0`) plus a pipeline `counter` (seed 1; restarts when the prefix changes) gives the build number, e.g. `0.0.7`. The pipeline sets it as the build number, builds with `-p:Version=<build number>` and, on a successful build of `main` only, tags the commit with it (`git tag` + push) — the tag shows in *Repos → Commits* and releases start from it. Local builds use the default `0.0.0-local` from `Directory.Build.props`. At runtime `Cardex.Web/Services/AppVersion` reads the assembly informational version (without the `+commit` suffix); it is shown in the sidebar footer menu (`Components/Shared/AppInfoMenu`: button *System info* that opens a small menu upwards with version and environment — room for more system info later).
 
+## Development workflow (AI-assisted)
+
+A feature can be built by four roles, each responsible only for its own stage — **planner** (plan only), **reviewer** (verdict on the plan and on the code, never edits), **developer** (production code and documentation, no new tests), **tester** (tests under `tests/` only, PASS/FAIL/BLOCKED with evidence) — moved by an orchestrator that exchanges everything through `.claude/workflow/current/` and never commits, pushes or deploys. At most 3 plan-review rounds and 3 repair cycles, then the user decides. Description and rules: `AI/Skills/develop-feature-workflow.md`; the roles follow `AI/Skills/plan-feature.md`, `implement-feature.md`, `write-test.md`, `review-code.md`. In Claude Code: `/develop-feature <task>`.
+
 ## Open questions
 
 1. Real source/endpoint of the HR directory and how a user is matched to it (login name vs e-mail).
