@@ -8,6 +8,8 @@ You write **xUnit** tests for the **CARDEX** solution (.NET 10, Clean Architectu
 
 ## Conventions (match existing tests)
 
+The full procedure — which test project, test style, commands, evidence — is `AI/Skills/write-test.md` (skill `cardex-write-test`), shared with the `tester` of `/develop-feature`. In short:
+
 Read `tests/Cardex.Application.Tests/` first, then follow it:
 - Plain xUnit, `[Fact]` / `[Theory]` + `[InlineData]`; no mocking framework — real objects or small in-memory fakes.
 - `public sealed class <Thing>Tests`, one class per unit under test.
